@@ -52,6 +52,24 @@ class TS3ProtoTest(unittest.TestCase):
 
         self.assertEqual(res, teststr)
 
+    def testUnescapeEdgeCases(self):
+        """Test unescaping edge cases like '\\s' and '\\ '."""
+        # Literal backslash followed by space: r"\ "
+        # Escapes to r"\\\s"
+        # Unescapes to r"\ "
+        original = r"\ "
+        escaped = self.ts3._escape_str(original)
+        unescaped = self.ts3._unescape_str(escaped)
+        self.assertEqual(original, unescaped)
+
+        # Literal backslash followed by s: r"\s"
+        # Escapes to r"\\s"
+        # Unescapes to r"\s"
+        original = r"\s"
+        escaped = self.ts3._escape_str(original)
+        unescaped = self.ts3._unescape_str(escaped)
+        self.assertEqual(original, unescaped)
+
     def testConstructBasic(self):
         self.assertEqual(self.ts3.construct_command('testcommand'), 'testcommand')
         self.assertEqual(self.ts3.construct_command('testcommand', opts=['test']), 'testcommand -test')
@@ -125,7 +143,7 @@ class TS3ProtoNetworkTests(unittest.TestCase):
 
     def testNoConnection(self):
         self.assertFalse(self.ts3.is_connected())
-        self.assertRaises(NoConnectionError, self.ts3.check_connection())
+        self.assertRaises(NoConnectionError, self.ts3.check_connection)
 
 
 def suite():
