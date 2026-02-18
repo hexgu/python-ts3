@@ -28,6 +28,7 @@
 import logging
 import telnetlib
 from threading import Lock
+import re
 
 
 class ConnectionError(Exception):
@@ -63,6 +64,18 @@ ts3_escape = [
      (chr(9), r'\t'),    # Horizontal Tab
      (chr(11), r'\v'),   # Vertical tab
 ]
+
+# Create unescape map and regex for optimization
+_ts3_unescape_map = {}
+_ts3_unescape_chars = []
+for k, v in ts3_escape:
+    # v is like '\\\\' or '\\s'
+    # v[1] is the character after backslash
+    escaped_char = v[1]
+    _ts3_unescape_map[escaped_char] = k
+    _ts3_unescape_chars.append(re.escape(escaped_char))
+
+_ts3_unescape_re = re.compile(r'\\([' + ''.join(_ts3_unescape_chars) + r'])')
 
 
 class TS3Response():
@@ -139,7 +152,7 @@ class TS3Proto():
         return TS3Response(response.decode('utf-8'), data.decode('utf-8'))
 
     def check_connection(self):
-        if not self.is_connected:
+        if not self.is_connected():
             raise NoConnectionError
 
     def is_connected(self):
@@ -261,7 +274,7 @@ class TS3Proto():
         if isinstance(value, int):
             return str(value)
 
-        for i, j in ts3_escape:
-            value = value.replace(j, i)
+        if '\\' not in value:
+            return value
 
-        return value
+        return _ts3_unescape_re.sub(lambda m: _ts3_unescape_map[m.group(1)], value)
